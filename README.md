@@ -172,6 +172,22 @@ python tests/test_labs.py       # Lab 1-5 topics: business logic, 2FA, anomaly, 
 
 Expected output: `All security checks passed.` / `All lab-topic checks passed.`
 
+### Naive vs. secure attack demo
+
+`naive_shop/app.py` is a **deliberately vulnerable** copy of SecureShop with the
+same URLs and form fields (SQLi, XSS, no CSRF, IDOR, plaintext passwords, ...).
+It exists only to prove each attack works against a naive build and fails
+against ours. It listens on `127.0.0.1` only. **Never deploy it.**
+
+```bash
+python demo/attack_demo.py            # 21 attacks, naive vs. secure, side by side
+python demo/attack_demo.py --report   # also writes docs/evidence/naive_vs_secure.md
+python demo/attack_demo.py --only idor
+python naive_shop/app.py              # live vulnerable copy at http://127.0.0.1:5001
+```
+
+Expected: `21/21 attacks succeed on NaiveShop and are blocked by SecureShop.`
+
 ---
 
 ## 5. Repository layout
@@ -199,6 +215,8 @@ SecureShop/
 │   ├── admin.py               # admin blueprint
 │   ├── templates/             # Jinja templates (auto-escaped)
 │   └── static/                # CSS + typing.js (keystroke timing) + theme.js (dark/light)
+├── naive_shop/app.py          # DELIBERATELY VULNERABLE demo copy (never deployed)
+├── demo/attack_demo.py        # runs each attack against naive_shop and secure_shop
 ├── tests/
 │   ├── test_security.py       # OWASP + auth attack self-tests
 │   └── test_labs.py           # Lab 1-5 topic self-tests

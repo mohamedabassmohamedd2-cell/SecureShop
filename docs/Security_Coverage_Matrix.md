@@ -20,6 +20,15 @@ Legend for "Where in the code": paths are relative to the repository root
 | **Where in the code** | `security.py::admin_required`, `admin.py` (all routes), `shop.py::order_confirmation` (`WHERE order_ref = ? AND user_id = ?`). |
 | **Evidence** | `tests/test_security.py` checks 5 (non-admin → 403) and 6 (cross-user order → 404). |
 
+### A1b — Open Redirect (CWE-601, part of A01:2021)
+| Field | Detail |
+|---|---|
+| **Attack scenario** | Attacker gets a victim to add an item via a link or form carrying `next=https://evil.example/phish`; SecureShop then redirects the victim to a look-alike phishing page that appears to come from the shop. |
+| **Root cause** | `shop.py::cart_add` passed the client-supplied `next` value straight to `redirect()`, trusting user input as a redirect destination. Found by `demo/attack_demo.py` (Red Team report finding F21). |
+| **Defence** | `safe_next()` follows only same-site relative paths; absolute URLs (`https://…`), scheme-relative URLs (`//evil.example`), backslash tricks (`/\evil.example`) and control characters fall back to `/cart`. CSRF protection on the route already prevented cross-site triggering, so this is defence in depth. |
+| **Where in the code** | `security.py::safe_next`, used in `shop.py::cart_add`. |
+| **Evidence** | `tests/test_security.py` check 11b (3 payloads, all blocked); `python demo/attack_demo.py --only open_redirect` (NaiveShop → 302 to evil.example, SecureShop → `/cart`); `docs/evidence/naive_vs_secure.md`. |
+
 ### A2 — Security Misconfiguration
 | Field | Detail |
 |---|---|
@@ -143,6 +152,7 @@ Legend for "Where in the code": paths are relative to the repository root
 | IDOR | read another user's order | 404 |
 | Price tampering | place order | server re-derives price from DB |
 | Brute force | 6 wrong passwords | account locked (429) |
+| Open redirect | `POST /cart/add` with `next=https://evil.example/phish`, `//evil.example`, `/\evil.example` | redirected to `/cart`, never off-site |
 
 ---
 

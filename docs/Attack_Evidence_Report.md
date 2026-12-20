@@ -8,6 +8,15 @@ Each section shows: the **vulnerable pattern** the course teaches us to avoid,
 the **secure pattern** used in SecureShop, and the **observed result** of
 attacking the deployed site.
 
+> **Naive vs. secure, side by side.** The brief asks us to show each attack
+> *working* against a naive implementation and *failing* against ours. Run
+> `python demo/attack_demo.py --report`: it sends the same 21 attack requests to
+> `naive_shop/app.py` (a deliberately vulnerable copy with the same URLs) and to
+> SecureShop, and writes the results to
+> [`docs/evidence/naive_vs_secure.md`](evidence/naive_vs_secure.md).
+> NaiveShop can also be run on its own (`python naive_shop/app.py`, loopback
+> only, port 5001) to repeat any attack live in a browser or with Burp/curl.
+
 ---
 
 ## 1. SQL injection

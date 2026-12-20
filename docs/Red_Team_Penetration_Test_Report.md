@@ -51,9 +51,11 @@ confirmed fixed.
 | F11 | Information disclosure | `GET /does-not-exist` and forced errors | generic pages, no traceback | Medium | **Mitigated** |
 | F12 | Session cookie theft (XSS prerequisite) | inspect `Set-Cookie` | `HttpOnly`, `SameSite`, CSP present | Medium | **Mitigated** |
 | F13 | Missing security headers | `GET /` header inspection | CSP, nosniff, frame-deny, referrer, permissions policy | Low | **Mitigated** |
+| F21 | Open redirect on add-to-cart | `POST /cart/add` with `next=https://evil.example/phish` | **302 to evil.example** (found by `demo/attack_demo.py`) | Low | **Fixed**: `safe_next()` in `security.py` only follows same-site relative paths; regression checks added to `tests/test_security.py` |
 
-**Outcome:** no exploitable vulnerability was found in the hardened application.
-All attempted attacks were blocked by the defences documented in the Security
+**Outcome:** one low-severity finding (F21, open redirect) was found and fixed.
+Exploiting it needed a valid CSRF token, so it could not be triggered
+cross-site. All other attempted attacks were blocked by the defences documented in the Security
 Coverage Matrix and the Security Design Report.
 
 ### Lab-topic findings (Labs 1–5)

@@ -71,6 +71,19 @@ def clean_int(value, default=0, minimum=0, maximum=10_000):
     return max(minimum, min(maximum, n))
 
 
+def safe_next(target, fallback):
+    """Return ``target`` only if it is a same-site relative path (no open redirect).
+
+    Rejects absolute URLs (``https://evil.example``), scheme-relative URLs
+    (``//evil.example``) and backslash tricks (``/\\evil.example``) that some
+    browsers normalise into an external host.
+    """
+    if (not target or not target.startswith("/") or target.startswith("//")
+            or "\\" in target or any(ord(ch) < 32 for ch in target)):
+        return fallback
+    return target
+
+
 # --------------------------------------------------------------------------- #
 # CSRF protection (synchroniser token, constant-time comparison).
 # --------------------------------------------------------------------------- #

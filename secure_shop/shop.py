@@ -19,7 +19,7 @@ from flask import (
 from .db import execute, query
 from .security import (
     admin_required, audit, clean_int, client_ip, csrf_protect,
-    current_user, login_required, valid_coupon_code, valid_email, valid_price,
+    current_user, login_required, safe_next, valid_coupon_code, valid_email, valid_price,
 )
 
 bp = Blueprint("shop", __name__)
@@ -124,7 +124,7 @@ def cart_add():
     session["cart"] = cart
     session.modified = True
     flash(f"Added “{product['name']}” to your cart.", "success")
-    return redirect(request.form.get("next") or url_for("shop.cart_view"))
+    return redirect(safe_next(request.form.get("next"), url_for("shop.cart_view")))
 
 
 @bp.route("/cart/update", methods=("POST",))

@@ -163,6 +163,13 @@ def main():
         item_price = get_db().execute("SELECT price FROM order_items ORDER BY id DESC LIMIT 1").fetchone()[0]
     check("Order price re-derived from DB (client not trusted)", abs(item_price - prod_price) < 0.001)
 
+    # --- 11b. Open redirect: "next" must stay on this site ---
+    for evil in ("https://evil.example/phish", "//evil.example", "/\\evil.example"):
+        token, _ = csrf_of(buyer, "/")
+        r = buyer.post("/cart/add", data={"product_id": "1", "quantity": "1",
+                                          "next": evil, "_csrf_token": token})
+        check(f"Open redirect blocked ({evil[:16]})", "evil.example" not in r.headers.get("Location", ""))
+
     # --- 12. Error pages are generic (fail secure, no stack trace) ---
     r404 = app.test_client().get("/this-page-does-not-exist")
     body = r404.get_data(as_text=True)
