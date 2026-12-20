@@ -1,0 +1,33 @@
+{
+  "areas": [
+    {
+      "id": "auth",
+      "title": "Authentication & sessions",
+      "red": "Mohamed Abass",
+      "blue": "Abdelrahman Essam",
+      "attacks": ["brute_force", "enumeration", "twofa_bypass", "plaintext_passwords", "session_forgery", "cookie_httponly"]
+    },
+    {
+      "id": "input",
+      "title": "Injection & input handling",
+      "red": "Loay Hany",
+      "blue": "Youssef Nagy",
+      "attacks": ["sqli_login", "sqli_union", "xss_reflected", "xss_stored", "csrf", "open_redirect", "verbose_errors", "security_headers"]
+    },
+    {
+      "id": "logic",
+      "title": "Access control & business logic",
+      "red": "Ahmed",
+      "blue": "Ahmed Ehab",
+      "attacks": ["access_control", "idor", "mass_assignment", "price_tampering", "negative_quantity", "coupon_reuse", "empty_cart_checkout"]
+    }
+  ],
+  "members": [
+    {"name": "Abdelrahman Essam", "team": "Blue", "role": "Blue lead: authentication, sessions, 2FA, passwords"},
+    {"name": "Youssef Nagy", "team": "Blue", "role": "Input handling: SQL, XSS, CSRF, redirects, headers, errors"},
+    {"name": "Ahmed Ehab", "team": "Blue", "role": "Authorization, admin panel, cart/checkout/coupon logic, Labs 4-5"},
+    {"name": "Mohamed Abass", "team": "Red", "role": "Red lead: test plan, tooling, auth & session attacks"},
+    {"name": "Loay Hany", "team": "Red", "role": "Injection, XSS, CSRF and redirect attacks"},
+    {"name": "Ahmed", "team": "Red", "role": "Access control and business-logic attacks"}
+  ]
+}

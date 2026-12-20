@@ -188,6 +188,8 @@ body {
   border-color: transparent;
 }
 .btn-primary:hover { filter: brightness(1.08); border-color: transparent; }
+/* ".nav a" is more specific than ".btn-primary": keep the nav "Sign up" text readable. */
+.nav a.btn-primary { color: #ffffff; }
 .btn-small { padding: 5px 10px; font-size: 0.85rem; border-radius: 8px; }
 
 .link-button {
@@ -381,6 +383,6 @@ a:hover { color: var(--primary-2); }
 
 /* Accessibility: respect reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
-  body, .bg, .blob, .blob-1, .blob-2, .blob-3 { animation: none !important; }
+  body, .bg, .blob, .blob-1, .blob-2, .blob-3, .flash, .auth-card { animation: none !important; }
   * { transition-duration: 0.01ms !important; }
 }

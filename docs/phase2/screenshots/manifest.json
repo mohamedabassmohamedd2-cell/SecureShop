@@ -1,0 +1,541 @@
+{
+  "attacks": [
+    {
+      "n": 1,
+      "name": "sqli_login",
+      "topic": "SQL injection: authentication bypass",
+      "request": "POST /login username=admin'-- password=x, then GET /admin/",
+      "defence": "Parameterised queries (secure_shop/db.py, auth.py login)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "logged in as admin with no password; GET /admin/ -> HTTP 200",
+        "file": "01_sqli_login_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "login rejected (generic error); GET /admin/ -> HTTP 401",
+        "file": "01_sqli_login_2_secure.png"
+      },
+      "code": {
+        "file": "01_sqli_login_3_code.png",
+        "naive": "naive_shop/app.py:168",
+        "secure": "secure_shop/auth.py:179"
+      },
+      "expected": true
+    },
+    {
+      "n": 2,
+      "name": "sqli_union",
+      "topic": "SQL injection: UNION data exfiltration",
+      "request": "GET /?q=' UNION SELECT id,username,password,role,0,0 FROM users--",
+      "defence": "Parameterised queries (secure_shop/shop.py index)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "user passwords listed as products",
+        "file": "02_sqli_union_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "query treated as plain search text; nothing leaked",
+        "file": "02_sqli_union_2_secure.png"
+      },
+      "code": {
+        "file": "02_sqli_union_3_code.png",
+        "naive": "naive_shop/app.py:125",
+        "secure": "secure_shop/shop.py:53"
+      },
+      "expected": true
+    },
+    {
+      "n": 3,
+      "name": "xss_reflected",
+      "topic": "Reflected XSS",
+      "request": "GET /?q=<script>alert(1)</script>",
+      "defence": "Jinja2 autoescaping + CSP (secure_shop/templates, security.py headers)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "injected script ran in the victim's browser",
+        "file": "03_xss_reflected_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "payload shown as harmless text",
+        "file": "03_xss_reflected_2_secure.png"
+      },
+      "code": {
+        "file": "03_xss_reflected_3_code.png",
+        "naive": "naive_shop/app.py:130",
+        "secure": "secure_shop/templates/index.html:21"
+      },
+      "expected": true
+    },
+    {
+      "n": 4,
+      "name": "xss_stored",
+      "topic": "Stored XSS",
+      "request": "POST /account full_name=<script>alert('stored')</script>, then GET /account",
+      "defence": "Jinja2 autoescaping (templates/account.html) + CSP",
+      "naive": {
+        "succeeded": true,
+        "evidence": "stored script runs for everyone who opens the page",
+        "file": "04_xss_stored_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "stored payload rendered as text",
+        "file": "04_xss_stored_2_secure.png"
+      },
+      "code": {
+        "file": "04_xss_stored_3_code.png",
+        "naive": "naive_shop/app.py:290",
+        "secure": "secure_shop/templates/account.html:10"
+      },
+      "expected": true
+    },
+    {
+      "n": 5,
+      "name": "csrf",
+      "topic": "Cross-Site Request Forgery",
+      "request": "Logged-in victim's browser sends POST /cart/add product_id=1 with no CSRF token",
+      "defence": "Per-session CSRF token on every POST (security.py csrf_protect)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "attacker page silently added 5 x item #3 to alice's cart",
+        "file": "05_csrf_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "forged POST rejected (HTTP 400): cart unchanged",
+        "file": "05_csrf_2_secure.png"
+      },
+      "code": {
+        "file": "05_csrf_3_code.png",
+        "naive": "naive_shop/app.py:204",
+        "secure": "secure_shop/security.py:99"
+      },
+      "expected": true
+    },
+    {
+      "n": 6,
+      "name": "access_control",
+      "topic": "Broken access control: user reaches admin panel",
+      "request": "Log in as alice (role=user), GET /admin/",
+      "defence": "@admin_required server-side role check (secure_shop/admin.py)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "alice (role=user) GET /admin/ -> HTTP 200",
+        "file": "06_access_control_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "alice (role=user) GET /admin/ -> HTTP 403",
+        "file": "06_access_control_2_secure.png"
+      },
+      "code": {
+        "file": "06_access_control_3_code.png",
+        "naive": "naive_shop/app.py:297",
+        "secure": "secure_shop/security.py:243"
+      },
+      "expected": true
+    },
+    {
+      "n": 7,
+      "name": "idor",
+      "topic": "IDOR: read another user's order",
+      "request": "admin places an order; alice requests GET /orders/<admin's order_ref>",
+      "defence": "Ownership check user_id = session user (shop.py order_confirmation)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "alice GET /orders/ORD-1 (admin's order) -> HTTP 200",
+        "file": "07_idor_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "alice GET /orders/ORD-4B61DFE603 (admin's order) -> HTTP 404",
+        "file": "07_idor_2_secure.png"
+      },
+      "code": {
+        "file": "07_idor_3_code.png",
+        "naive": "naive_shop/app.py:272",
+        "secure": "secure_shop/shop.py:255"
+      },
+      "expected": true
+    },
+    {
+      "n": 8,
+      "name": "mass_assignment",
+      "topic": "Mass assignment: self-registration as admin",
+      "request": "POST /register ... role=admin",
+      "defence": "Role never read from input; defaults to 'user' (auth.py register)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "new account role = admin",
+        "file": "08_mass_assignment_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "new account role = user",
+        "file": "08_mass_assignment_2_secure.png"
+      },
+      "code": {
+        "file": "08_mass_assignment_3_code.png",
+        "naive": "naive_shop/app.py:151",
+        "secure": "secure_shop/auth.py:132"
+      },
+      "expected": true
+    },
+    {
+      "n": 9,
+      "name": "plaintext_passwords",
+      "topic": "Cryptographic failure: plaintext password storage",
+      "request": "Read the users table (e.g. after a SQLi dump or a stolen DB file)",
+      "defence": "Peppered bcrypt (security.py hash_password)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "alice's password readable in plaintext",
+        "file": "09_plaintext_passwords_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "only a salted, peppered bcrypt hash",
+        "file": "09_plaintext_passwords_2_secure.png"
+      },
+      "code": {
+        "file": "09_plaintext_passwords_3_code.png",
+        "naive": "naive_shop/app.py:60",
+        "secure": "secure_shop/security.py:20"
+      },
+      "expected": true
+    },
+    {
+      "n": 10,
+      "name": "brute_force",
+      "topic": "Brute force / credential stuffing",
+      "request": "10 wrong passwords for alice, then the right one",
+      "defence": "Account lockout + per-IP throttle (auth.py, security.py is_throttled)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "11th attempt with the right password logged in: no lockout",
+        "file": "10_brute_force_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "account locked after repeated failures (HTTP 429)",
+        "file": "10_brute_force_2_secure.png"
+      },
+      "code": {
+        "file": "10_brute_force_3_code.png",
+        "naive": "naive_shop/app.py:169",
+        "secure": "secure_shop/auth.py:174"
+      },
+      "expected": true
+    },
+    {
+      "n": 11,
+      "name": "enumeration",
+      "topic": "Username enumeration",
+      "request": "POST /login with unknown user vs. known user + wrong password; compare errors",
+      "defence": "One generic error + constant-time dummy hash (auth.py login)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "different messages reveal which usernames exist",
+        "file": "11_enumeration_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "identical generic message",
+        "file": "11_enumeration_2_secure.png"
+      },
+      "code": {
+        "file": "11_enumeration_3_code.png",
+        "naive": "naive_shop/app.py:173",
+        "secure": "secure_shop/auth.py:180"
+      },
+      "expected": true
+    },
+    {
+      "n": 12,
+      "name": "twofa_bypass",
+      "topic": "Broken 2FA logic (Lab 3)",
+      "request": "bob has 2FA; POST /login with his password, skip /login/2fa, GET /account",
+      "defence": "Only _pending_2fa_user set until the code is verified (auth.py verify_2fa)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "skipped the code step: GET /account -> HTTP 200, bob's account open",
+        "file": "12_twofa_bypass_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "GET /account without the code -> HTTP 401, not logged in",
+        "file": "12_twofa_bypass_2_secure.png"
+      },
+      "code": {
+        "file": "12_twofa_bypass_3_code.png",
+        "naive": "naive_shop/app.py:177",
+        "secure": "secure_shop/auth.py:205"
+      },
+      "expected": true
+    },
+    {
+      "n": 13,
+      "name": "price_tampering",
+      "topic": "Excessive trust in client-side controls: price",
+      "request": "POST /cart/add product_id=1 quantity=1 price=0.01, then checkout",
+      "defence": "Price always re-read from DB (shop.py _cart_lines/checkout)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "$129.99 headphones, order total charged = $0.01",
+        "file": "13_price_tampering_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "$129.99 headphones, order total charged = $129.99",
+        "file": "13_price_tampering_2_secure.png"
+      },
+      "code": {
+        "file": "13_price_tampering_3_code.png",
+        "naive": "naive_shop/app.py:212",
+        "secure": "secure_shop/shop.py:91"
+      },
+      "expected": true
+    },
+    {
+      "n": 14,
+      "name": "negative_quantity",
+      "topic": "Business logic (Lab 1): negative quantity",
+      "request": "POST /cart/add product_id=1 quantity=-5, then checkout",
+      "defence": "clean_int(min=1, max=99) + stock clamp (security.py, shop.py cart_add)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "quantity=-5: alice's store credit $500.00 -> $1149.95",
+        "file": "14_negative_quantity_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "quantity=-5: alice's store credit $500.00 -> $370.01",
+        "file": "14_negative_quantity_2_secure.png"
+      },
+      "code": {
+        "file": "14_negative_quantity_3_code.png",
+        "naive": "naive_shop/app.py:209",
+        "secure": "secure_shop/shop.py:115"
+      },
+      "expected": true
+    },
+    {
+      "n": 15,
+      "name": "coupon_reuse",
+      "topic": "Business logic (Lab 2): one-use coupon reused",
+      "request": "Check out twice with coupon ONCE10 (max_uses=1)",
+      "defence": "times_used >= max_uses check (shop.py checkout)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "one-use coupon ONCE10 accepted on 2 orders",
+        "file": "15_coupon_reuse_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "one-use coupon ONCE10 accepted on 1 orders",
+        "file": "15_coupon_reuse_2_secure.png"
+      },
+      "code": {
+        "file": "15_coupon_reuse_3_code.png",
+        "naive": "naive_shop/app.py:249",
+        "secure": "secure_shop/shop.py:204"
+      },
+      "expected": true
+    },
+    {
+      "n": 16,
+      "name": "empty_cart_checkout",
+      "topic": "Business logic (Lab 2): checkout with empty cart",
+      "request": "POST /checkout with nothing in the cart",
+      "defence": "Empty cart redirected to /cart (shop.py checkout)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "POST /checkout with empty cart -> 1 order(s) created",
+        "file": "16_empty_cart_checkout_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "POST /checkout with empty cart -> 0 order(s) created",
+        "file": "16_empty_cart_checkout_2_secure.png"
+      },
+      "code": {
+        "file": "16_empty_cart_checkout_3_code.png",
+        "naive": "naive_shop/app.py:243",
+        "secure": "secure_shop/shop.py:190"
+      },
+      "expected": true
+    },
+    {
+      "n": 17,
+      "name": "open_redirect",
+      "topic": "Open redirect",
+      "request": "POST /cart/add product_id=1 next=https://evil.example/phish",
+      "defence": "Only same-site relative paths followed (security.py safe_next)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "victim sent to attacker's phishing page",
+        "file": "17_open_redirect_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "redirect kept on SecureShop (/cart)",
+        "file": "17_open_redirect_2_secure.png"
+      },
+      "code": {
+        "file": "17_open_redirect_3_code.png",
+        "naive": "naive_shop/app.py:217",
+        "secure": "secure_shop/security.py:74"
+      },
+      "expected": true
+    },
+    {
+      "n": 18,
+      "name": "session_forgery",
+      "topic": "Hard-coded secret: forged session cookie",
+      "request": "Sign {'user_id': 1} with the guessable key 'dev', GET /account",
+      "defence": "Random per-install SECRET_KEY, never in source (config.py)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "cookie signed with key 'dev' accepted: logged in as admin",
+        "file": "18_session_forgery_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "forged cookie rejected: GET /account -> HTTP 401",
+        "file": "18_session_forgery_2_secure.png"
+      },
+      "code": {
+        "file": "18_session_forgery_3_code.png",
+        "naive": "naive_shop/app.py:23",
+        "secure": "secure_shop/config.py:68"
+      },
+      "expected": true
+    },
+    {
+      "n": 19,
+      "name": "verbose_errors",
+      "topic": "Information disclosure: stack traces",
+      "request": "GET /product/99999 (non-existent product)",
+      "defence": "Generic error pages (templates/errors/, __init__.py handlers)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "HTTP 500, Python traceback + source paths shown",
+        "file": "19_verbose_errors_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "HTTP 404, generic error page",
+        "file": "19_verbose_errors_2_secure.png"
+      },
+      "code": {
+        "file": "19_verbose_errors_3_code.png",
+        "naive": "naive_shop/app.py:114",
+        "secure": "secure_shop/__init__.py:145"
+      },
+      "expected": true
+    },
+    {
+      "n": 20,
+      "name": "security_headers",
+      "topic": "Security misconfiguration: missing headers",
+      "request": "GET / and inspect CSP / X-Frame-Options / nosniff",
+      "defence": "set_security_headers after_request (security.py)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "missing: content-security-policy, x-frame-options, x-content-type-options",
+        "file": "20_security_headers_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "CSP, X-Frame-Options, nosniff all present",
+        "file": "20_security_headers_2_secure.png"
+      },
+      "code": {
+        "file": "20_security_headers_3_code.png",
+        "naive": "naive_shop/app.py:76",
+        "secure": "secure_shop/security.py:211"
+      },
+      "expected": true
+    },
+    {
+      "n": 21,
+      "name": "cookie_httponly",
+      "topic": "Session management: cookie readable by JavaScript",
+      "request": "Log in and inspect the Set-Cookie header",
+      "defence": "SESSION_COOKIE_HTTPONLY / SameSite (config.py)",
+      "naive": {
+        "succeeded": true,
+        "evidence": "session cookie readable by JavaScript",
+        "file": "21_cookie_httponly_1_naive.png"
+      },
+      "secure": {
+        "succeeded": false,
+        "evidence": "HttpOnly set",
+        "file": "21_cookie_httponly_2_secure.png"
+      },
+      "code": {
+        "file": "21_cookie_httponly_3_code.png",
+        "naive": "naive_shop/app.py:87",
+        "secure": "secure_shop/config.py:27"
+      },
+      "expected": true
+    }
+  ],
+  "features": [
+    {
+      "file": "feature_01_catalogue.png",
+      "caption": "Product catalogue with search and category filter"
+    },
+    {
+      "file": "feature_02_search.png",
+      "caption": "Search results for 'book'"
+    },
+    {
+      "file": "feature_03_register.png",
+      "caption": "Registration form (email confirmation required)"
+    },
+    {
+      "file": "feature_04_product.png",
+      "caption": "Product detail page"
+    },
+    {
+      "file": "feature_05_cart.png",
+      "caption": "Cart: change quantity / remove, kept in the session"
+    },
+    {
+      "file": "feature_06_checkout.png",
+      "caption": "Checkout: pay with store credit, apply a coupon"
+    },
+    {
+      "file": "feature_07_confirmation.png",
+      "caption": "Order confirmation"
+    },
+    {
+      "file": "feature_08_account.png",
+      "caption": "Account page: profile + order history"
+    },
+    {
+      "file": "feature_09_admin_dashboard.png",
+      "caption": "Admin dashboard + audit log"
+    },
+    {
+      "file": "feature_10_admin_users.png",
+      "caption": "Admin: manage users"
+    },
+    {
+      "file": "feature_11_admin_products.png",
+      "caption": "Admin: manage products"
+    },
+    {
+      "file": "feature_12_admin_coupons.png",
+      "caption": "Admin: manage coupons"
+    },
+    {
+      "file": "feature_13_mobile.png",
+      "caption": "Responsive layout on a phone (390 px wide)"
+    }
+  ]
+}

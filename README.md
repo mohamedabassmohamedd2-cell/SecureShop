@@ -7,6 +7,16 @@ OWASP Top 10 and modern authentication attacks.
 - **Database**: SQLite (single-file, zero-config) — see "Database" below
 - **Deployment**: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
+### Team
+
+| Area | Red Team (attacks) | Blue Team (defends) |
+|---|---|---|
+| Authentication & sessions | Mohamed Abass (lead) | Abdelrahman Essam (lead) |
+| Injection & input handling | Loay Hany | Youssef Nagy |
+| Access control & business logic | Ahmed | Ahmed Ehab |
+
+Phase 2 plan, roles and presentation script: [docs/phase2/Phase2_Plan_and_Script.md](docs/phase2/Phase2_Plan_and_Script.md).
+
 ---
 
 ## 1. Setup
@@ -184,6 +194,8 @@ python demo/attack_demo.py            # 21 attacks, naive vs. secure, side by si
 python demo/attack_demo.py --report   # also writes docs/evidence/naive_vs_secure.md
 python demo/attack_demo.py --only idor
 python naive_shop/app.py              # live vulnerable copy at http://127.0.0.1:5001
+pip install playwright                # once, for the screenshot script (uses installed Edge)
+python demo/capture_screenshots.py    # 63 attack screenshots + feature tour -> docs/phase2/
 ```
 
 Expected: `21/21 attacks succeed on NaiveShop and are blocked by SecureShop.`
@@ -217,6 +229,7 @@ SecureShop/
 │   └── static/                # CSS + typing.js (keystroke timing) + theme.js (dark/light)
 ├── naive_shop/app.py          # DELIBERATELY VULNERABLE demo copy (never deployed)
 ├── demo/attack_demo.py        # runs each attack against naive_shop and secure_shop
+├── demo/capture_screenshots.py # browser screenshots: attack, blocked, code fix
 ├── tests/
 │   ├── test_security.py       # OWASP + auth attack self-tests
 │   └── test_labs.py           # Lab 1-5 topic self-tests

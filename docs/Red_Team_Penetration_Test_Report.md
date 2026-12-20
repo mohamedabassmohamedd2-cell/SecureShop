@@ -1,7 +1,10 @@
 # Red Team Penetration Test Report — SecureShop
 
 **Target:** SecureShop (in-scope, self-owned application)
-**Testers:** Red Team (3 members)
+**Testers:** Red Team: Mohamed Abass (lead: authentication & sessions), Loay Hany
+(injection & input handling), Ahmed (access control & business logic)
+**Fixes:** Blue Team: Abdelrahman Essam, Youssef Nagy, Ahmed Ehab (same areas)
+**Screenshots of every attack:** [`docs/phase2/Attack_Screenshots.md`](phase2/Attack_Screenshots.md)
 **Methodology:** manual request manipulation + the automated self-test suite
 **Rules of engagement:** testing limited to the SecureShop application we own;
 no testing of systems we do not own or are not authorized to test.

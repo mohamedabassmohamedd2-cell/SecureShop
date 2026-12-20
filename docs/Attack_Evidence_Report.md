@@ -16,6 +16,11 @@ attacking the deployed site.
 > [`docs/evidence/naive_vs_secure.md`](evidence/naive_vs_secure.md).
 > NaiveShop can also be run on its own (`python naive_shop/app.py`, loopback
 > only, port 5001) to repeat any attack live in a browser or with Burp/curl.
+>
+> **Screenshots.** `python demo/capture_screenshots.py` repeats all 21 attacks in a
+> real browser and saves, for each one, the attack on NaiveShop, the same attack
+> blocked by SecureShop, and the vulnerable vs. fixed code (63 images). They are
+> collected in [`docs/phase2/Attack_Screenshots.md`](phase2/Attack_Screenshots.md).
 
 ---
 
