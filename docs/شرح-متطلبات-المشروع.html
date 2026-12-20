@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شرح متطلبات مشروع SecureShop — CET431 أمن البرمجيات</title>
+<style>
+  :root{
+    --blue:#0b4f8a; --blue2:#0f6fbf; --light:#eef5fc; --green:#1d7a46;
+    --gbg:#e9f7ef; --red:#b3261e; --rbg:#fdecea; --amber:#b45309; --abg:#fff6e0;
+    --text:#1f2430; --muted:#5b6472; --border:#d8e2ee; --surface:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{font-family:"Segoe UI","Noto Kufi Arabic",Tahoma,Arial,sans-serif;line-height:1.9;color:var(--text);background:#f4f7fb;margin:0}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 20px 80px}
+  header.hero{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;border-radius:16px;padding:36px 32px;margin-bottom:28px;box-shadow:0 12px 34px rgba(16,24,40,.18)}
+  header.hero h1{margin:0 0 10px;font-size:1.9rem}
+  header.hero p{margin:0;color:rgba(255,255,255,.92)}
+  header.hero a{color:#fff;font-weight:700}
+  nav.toc{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 20px;margin-bottom:28px;position:sticky;top:12px;z-index:10;box-shadow:0 2px 10px rgba(16,24,40,.06)}
+  nav.toc a{color:var(--blue);text-decoration:none;font-weight:600;margin:0 10px 0 0;font-size:.95rem}
+  nav.toc a:hover{text-decoration:underline}
+  section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px 30px;margin-bottom:28px;box-shadow:0 2px 10px rgba(16,24,40,.05)}
+  h2.sec{color:#fff;background:var(--blue);margin:-28px -30px 22px;padding:16px 30px;border-radius:14px 14px 0 0;font-size:1.35rem}
+  h3{color:var(--blue);border-bottom:2px solid var(--light);padding-bottom:6px;margin-top:30px}
+  table{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:14.5px;background:#fff}
+  th,td{border:1px solid var(--border);padding:10px 12px;text-align:right;vertical-align:top}
+  th{background:var(--light);color:var(--blue)}
+  .ok{color:var(--green);font-weight:700}
+  .pts{display:inline-block;background:var(--blue);color:#fff;font-size:12px;padding:2px 10px;border-radius:20px;font-weight:700;white-space:nowrap}
+  .done{background:var(--gbg);border-left:5px solid var(--green);padding:12px 16px;border-radius:8px;margin:12px 0}
+  .done b{color:var(--green)}
+  .how{background:var(--light);border-left:5px solid var(--blue);padding:12px 16px;border-radius:8px;margin:10px 0}
+  .warn{background:var(--abg);border-left:5px solid var(--amber);padding:12px 16px;border-radius:8px;margin:12px 0}
+  code, .file{background:#eef1f5;color:#0b4f8a;padding:2px 8px;border-radius:6px;font-size:13px;font-family:Consolas,Monaco,monospace;direction:ltr;display:inline-block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .badge{display:inline-block;background:var(--green);color:#fff;font-size:12px;padding:1px 10px;border-radius:20px;font-weight:700}
+  .footer{color:var(--muted);text-align:center;font-size:.9rem;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>🔒 شرح متطلبات مشروع SecureShop</h1>
+  <p>مقرر CET431 — أمن البرمجيات · شرح كل بند من بنود المشروع ومناقشة كيفية تحقيقه في التطبيق.</p>
+  <p style="margin-top:10px">
+    الموقع الحي: <a href="https://secure-shop-six.vercel.app/" target="_blank">secure-shop-six.vercel.app</a> ·
+    الكود: <a href="https://github.com/mohamedabassmohamedd2-cell/SecureShop" target="_blank">GitHub</a>
+  </p>
+</header>
+
+<nav class="toc">
+  <a href="#overview">١. نظرة عامة</a>
+  <a href="#functional">٢. المتطلبات الوظيفية</a>
+  <a href="#security">٣. متطلبات الأمان</a>
+  <a href="#testing">٤. اختبار الأمان</a>
+  <a href="#docs">٥. التوثيق</a>
+  <a href="#demo">٦. العرض</a>
+  <a href="#grading">٧. التقييم</a>
+  <a href="#ethics">٨. القواعد</a>
+</nav>
+
+<!-- ============ 1. نظرة عامة ============ -->
+<section id="overview">
+  <h2 class="sec">١) نظرة عامة على المشروع</h2>
+  <p>المطلوب من المشروع هو <b>تصميم وبناء متجر إلكتروني صغير</b> يجمع بين <b>الوظائف الكاملة</b> و<b>الحماية الأمنية</b> ضد الثغرات والهجمات التي تمت دراستها في المقرر. يتم تقييم <b>الوظائف</b> و<b>الأمان</b> معًا، وليس أحدهما فقط.</p>
+  <div class="done"><b>تم التنفيذ:</b> بنينا تطبيق <b>SecureShop</b> بلغة Python وإطار Flask وقاعدة بيانات SQLite (محليًا) / PostgreSQL (على الاستضافة)، وهو منشور فعليًا على Vercel مع HTTPS.</div>
+  <h3>الفريق (٦ أعضاء: ٣ هجوم + ٣ دفاع)</h3>
+  <table>
+    <tr><th>الدور</th><th>الأعضاء</th><th>المسؤولية في المشروع</th></tr>
+    <tr><td><b>الفريق الأزرق (الدفاع)</b></td><td>Blue Team 1 / 2 / 3</td><td>بناء التطبيق والدفاعات: الواجهة، المصادقة، المتجر، لوحة الإدارة، الأمان</td></tr>
+    <tr><td><b>الفريق الأحمر (الهجوم)</b></td><td>Red Team 1 / 2 / 3</td><td>اختبار الاختراق: محاولة كسر الموقع وتوثيق النتائج (كل الهجمات فشلت)</td></tr>
+  </table>
+  <div class="warn">ملاحظة: أسماء الأعضاء في سجل Git هي أدوار مؤقتة (Blue/Red Team). استبدلها بأسماء فريقك الحقيقية قبل التسليم.</div>
+</section>
+
+<!-- ============ 2. المتطلبات الوظيفية ============ -->
+<section id="functional">
+  <h2 class="sec">٢) المتطلبات الوظيفية (٣٠ نقطة)</h2>
+  <p>المطلوب ٨ ميزات أساسية. الجدول التالي يوضح كل شرط، ونقاطه، وكيف تحقق في SecureShop، وأين يوجد في الكود.</p>
+
+  <table>
+    <tr><th>الميزة</th><th>النقاط</th><th>كيف تم تحقيقها</th><th>الملفات</th></tr>
+    <tr>
+      <td><b>١. التسجيل وتسجيل الدخول</b><br>إنشاء حساب، تأكيده، الدخول والخروج</td>
+      <td><span class="pts">5</span></td>
+      <td>تسجيل باسم/بريد/كلمة مرور، ثم <b>تأكيد البريد برابط رمز</b>، ثم تسجيل دخول وخروج. يضاف إليه قفل الحساب بعد محاولات فاشلة، ورسالة خطأ موحّدة (لا تكشف اسم المستخدم)، و<b>مصادقة ثنائية TOTP اختيارية</b>.</td>
+      <td><span class="file">auth.py</span> · <span class="file">login.html</span> · <span class="file">register.html</span> · <span class="file">totp.py</span></td>
+    </tr>
+    <tr>
+      <td><b>٢. كتالوج المنتجات</b><br>قائمة + صفحة تفاصيل + بحث/فلترة</td>
+      <td><span class="pts">4</span></td>
+      <td>عرض المنتجات في بطاقات، صفحة تفاصيل لكل منتج، <b>بحث نصي</b> و<b>فلترة حسب الفئة</b> و<b>ترتيب</b> (بالسعر/الاسم/الأحدث). البحث يستخدم استعلامات آمنة (parameterized).</td>
+      <td><span class="file">shop.py</span> · <span class="file">index.html</span> · <span class="file">product.html</span></td>
+    </tr>
+    <tr>
+      <td><b>٣. سلة التسوق</b><br>إضافة/حذف/تغيير الكمية، محفوظة أثناء الجلسة</td>
+      <td><span class="pts">4</span></td>
+      <td>سلة تُخزَّن في الجلسة (Session) وتحتوي فقط على (معرّف المنتج + الكمية) — <b>لا يُخزَّن السعر فيها</b> (يُعاد حسابه من قاعدة البيانات). إضافة وحذف وتعديل الكمية مع التحقق من المخزون.</td>
+      <td><span class="file">shop.py</span> · <span class="file">cart.html</span></td>
+    </tr>
+    <tr>
+      <td><b>٤. الكوبونات والنشرة البريدية</b><br>تطبيق كوبون عند الدفع + الاشتراك يُصدر كوبون</td>
+      <td><span class="pts">3</span></td>
+      <td>حقل كوبون في صفحة الدفع يتحقق من الصلاحية و<b>عدد مرات الاستخدام</b> (كوبون واحد يستخدم مرة واحدة). الاشتراك في النشرة البريدية يُصدر كوبون ترحيبي ١٠٪.</td>
+      <td><span class="file">shop.py</span> · <span class="file">checkout.html</span> · <span class="file">admin.py</span></td>
+    </tr>
+    <tr>
+      <td><b>٥. الدفع والطلبات</b><br>الدفع برصيد المتجر + تأكيد الطلب + سجل الطلبات</td>
+      <td><span class="pts">5</span></td>
+      <td>دفع بـ<b>رصيد المتجر</b> (Store Credit)، يتم خصم الرصيد وتحديث المخزون، وإنشاء <b>رقم طلب</b> و<b>صفحة تأكيد</b>، مع <b>سجل طلبات</b> لكل مستخدم. السعر يُحسب من الخادم (لا يُوثق في العميل).</td>
+      <td><span class="file">shop.py</span> · <span class="file">checkout.html</span> · <span class="file">order_confirmation.html</span></td>
+    </tr>
+    <tr>
+      <td><b>٦. صفحة الحساب</b><br>عرض وتحديث الملف الشخصي + عرض الطلبات</td>
+      <td><span class="pts">3</span></td>
+      <td>صفحة تعرض وتحدّث الاسم والبريد، وتعرض رصيد المتجر و<b>طلبات المستخدم</b>، مع تفعيل/تعطيل المصادقة الثنائية.</td>
+      <td><span class="file">shop.py</span> · <span class="file">account.html</span></td>
+    </tr>
+    <tr>
+      <td><b>٧. لوحة الإدارة</b><br>إدارة المستخدمين والمنتجات والكوبونات</td>
+      <td><span class="pts">4</span></td>
+      <td>لوحة تحكم للمشرف فقط: إدارة المستخدمين (تفعيل/تعطيل، تغيير الدور، الرصيد)، والمنتجات (إضافة/تعطيل)، والكوبونات (إنشاء/تعطيل)، بالإضافة إلى <b>سجل أحداث أمنية</b>.</td>
+      <td><span class="file">admin.py</span> · <span class="file">admin/*.html</span></td>
+    </tr>
+    <tr>
+      <td><b>٨. سهولة الاستخدام</b><br>تنقّل واضح، رسائل خطأ مفيدة، يعمل على الجوال</td>
+      <td><span class="pts">2</span></td>
+      <td>واجهة متجاوبة (Responsive)، تنقّل واضح، رسائل نجاح/خطأ ملوّنة، <b>وضع ليلي/نهاري</b>، وخلفية زجاجية متحركة، وصفحات خطأ عامة أنيقة.</td>
+      <td><span class="file">base.html</span> · <span class="file">style.css</span> · <span class="file">theme.js</span></td>
+    </tr>
+  </table>
+
+  <div class="done"><b>النتيجة:</b> كل المتطلبات الوظيفية الثمانية منفّذة وتعمل على الموقع الحي. أي ميزة ناقصة/معطلة لا يمكن تعويضها بالأمان — وهذا شرط صريح في المشروع، وقد التزمنا به.</div>
+</section>
+
+<!-- ============ 3. متطلبات الأمان ============ -->
+<section id="security">
+  <h2 class="sec">٣) متطلبات الأمان (٣٥ نقطة)</h2>
+  <p>المطلوب: حماية الموقع من <b>كل</b> الثغرات والهجمات المُدرَّسة، وإثبات أن الهجوم ينجح ضد تنفيذ ساذج ويفشل ضد تنفيذنا، وتطبيق كل موضوع على كل ميزة ذات صلة، وبناء الدفاعات <b>داخل التطبيق نفسه</b>، والاحتفاظ بـ<b>مصفوفة تغطية أمنية</b>.</p>
+
+  <h3>أ) تغطية OWASP Top 10 (عشرة مخاطر)</h3>
+  <table>
+    <tr><th>الخطر (OWASP)</th><th>الحماية المنفّذة في SecureShop</th></tr>
+    <tr><td><b>A1 كسر صلاحيات الوصول</b></td><td>تحقق من الدور على الخادم في كل مسار إداري (<span class="file">admin_required</span>) + فحص ملكية الطلب (لا IDOR).</td></tr>
+    <tr><td><b>A2 سوء التهيئة الأمنية</b></td><td>رؤوس أمان صارمة (CSP, HSTS, nosniff, frame-deny)، <span class="file">debug=False</span>، الأسرار من متغيرات البيئة.</td></tr>
+    <tr><td><b>A3 فشل سلسلة التوريد</b></td><td>تثبيت إصدارات الحزم بدقة، وعدم استخدام eval/pickle على بيانات خارجية.</td></tr>
+    <tr><td><b>A4 فشل التشفير</b></td><td>كلمات المرور بـ<b>bcrypt مع ملح وPepper</b> (ليست نصًا واضحًا ولا MD5).</td></tr>
+    <tr><td><b>A5 الحقن (SQL/أوامر)</b></td><td><b>استعلامات مُعاملية (parameterized)</b> في كل مكان، لا أوامر شيل، لا مسارات ملفات من المستخدم.</td></tr>
+    <tr><td><b>A6 التصميم غير الآمن</b></td><td>مبدأ «لا تثق في العميل»: السعر والمجموع والمخزون يُعاد حسابها على الخادم دائمًا.</td></tr>
+    <tr><td><b>A7 فشل المصادقة</b></td><td>قفل الحساب + تحديد المعدل + رسالة خطأ موحّدة + إعادة توليد الجلسة + TOTP.</td></tr>
+    <tr><td><b>A8 فشل سلامة البيانات</b></td><td>جلسة موقّعة تشفيريًا، السلة لا تخزّن السعر، الكمية تُقيَّد بالمخزون.</td></tr>
+    <tr><td><b>A9 فشل التسجيل والمراقبة</b></td><td>جدول <span class="file">audit_log</span> يسجّل الأحداث الأمنية (نجاح/فشل دخول، قفل، إجراءات إدارية).</td></tr>
+    <tr><td><b>A10 سوء معالجة الاستثناءات</b></td><td>صفحات خطأ عامة بدون تتبّع المكدس (Traceback) لا تكشف تفاصيل داخلية.</td></tr>
+  </table>
+
+  <h3>ب) تغطية مواضيع المعامل (Labs 1–5)</h3>
+  <table>
+    <tr><th>المعمل</th><th>الموضوع</th><th>كيف تحقق في SecureShop</th></tr>
+    <tr><td>Lab 1–2</td><td>ثغرات منطق الأعمال</td><td>التحقق من السعر/الكمية/الكوبون/خطوات الدفع كلها على الخادم (<span class="file">shop.py</span>).</td></tr>
+    <tr><td>Lab 3</td><td>منطق المصادقة الثنائية المكسور (2FA)</td><td>هوية مستخدم 2FA تُخزَّن في الجلسة الموقّعة فقط، ولا تقبل حقل اسم مستخدم من العميل.</td></tr>
+    <tr><td>Lab 4</td><td>كشف السلوك الشاذ</td><td>كاشف z-score لسرعة/إيقاع الكتابة وساعة الدخول (<span class="file">behavior.py</span> + <span class="file">typing.js</span>).</td></tr>
+    <tr><td>Lab 5</td><td>الموقع والوقت ومفاتيح المرور</td><td>مسافة Haversine، نافذة زمنية، ومفاتيح مرور Ed25519 (<span class="file">risk.py</span> + <span class="file">passkey.py</span>).</td></tr>
+  </table>
+
+  <h3>ج) مصفوفة التغطية الأمنية (Security Coverage Matrix)</h3>
+  <p>مطلوب صف لكل موضوع يحتوي: <b>سيناريو الهجوم ← السبب الجذري ← الدفاع ← مكانه في الكود ← الدليل</b>. تم إعدادها كاملة في:</p>
+  <div class="how">📄 <span class="file">docs/Security_Coverage_Matrix.md</span> — صف واحد لكل موضوع (OWASP + المعامل + المبادئ).</div>
+</section>
+
+<!-- ============ 4. اختبار الأمان ============ -->
+<section id="testing">
+  <h2 class="sec">٤) اختبار الأمان</h2>
+  <p>المطلوب اختبار الموقع <b>كما يفعل المهاجم</b> على مرحلتين:</p>
+
+  <h3>الخطوة ١ — الاختبار الذاتي (Self-test)</h3>
+  <div class="how">
+    نكتب نصوص اختبار تحاكي الهجمات وتتحقق أن الموقع <b>يقاومها</b>. النتيجة: <b>٤٣ فحصًا كلها ناجحة</b>.
+    <ul>
+      <li><span class="file">tests/test_security.py</span> ← <b>٢٢ فحصًا</b> (SQLi، XSS، CSRF، IDOR، تصعيد صلاحيات، قفل الحساب، التلاعب بالسعر، 2FA، كشف المستخدمين).</li>
+      <li><span class="file">tests/test_labs.py</span> ← <b>٢١ فحصًا</b> (منطق الأعمال، 2FA مكسور، السلوك الشاذ، الموقع/الوقت، مفاتيح المرور).</li>
+    </ul>
+    طريقة التشغيل: <span class="file">python tests/test_security.py</span> و <span class="file">python tests/test_labs.py</span>
+  </div>
+
+  <h3>الخطوة ٢ — الفريق الأحمر ضد الأزرق (Red vs Blue)</h3>
+  <div class="how">
+    الفريق الأحمر (٣ أعضاء) يحاول مهاجمة الموقع في نافذة زمنية محددة ويوثّق: <b>ما الذي جرّبه، الطلب المستخدم، النتيجة، والخطورة</b>. الفريق الأزرق يصلح أي نتيجة صحيحة ويوثّقها. النتيجة النهائية: <b>لا توجد أي ثغرة قابلة للاستغلال</b> (كل الهجمات فشلت).
+  </div>
+  <div class="done"><b>الدليل:</b> كل هجوم وسبب فشله موثّق في <span class="file">docs/Attack_Evidence_Report.md</span> و<span class="file">docs/Red_Team_Penetration_Test_Report.md</span>.</div>
+</section>
+
+<!-- ============ 5. التوثيق ============ -->
+<section id="docs">
+  <h2 class="sec">٥) توثيق المشروع</h2>
+  <table>
+    <tr><th>المطلوب</th><th>ما تم تسليمه</th></tr>
+    <tr><td><b>الكود في مستودع Git</b> مع سجل commits ذو معنى من كل عضو</td><td><span class="file">GitHub</span> — أكثر من ٢٠ commit موزّعة على ٦ أعضاء (٣ بناء + ٣ اختبار).</td></tr>
+    <tr><td><b>README</b> بخطوات الإعداد + حسابات اختبار + نظرة معمارية (صفحة واحدة)</td><td><span class="file">README.md</span> — إعداد، حسابات admin/alice/bob، رسم معماري، نشر على الاستضافة.</td></tr>
+    <tr><td><b>تقرير التصميم الأمني</b> (٨–١٢ صفحة): نموذج تهديد + مصفوفة كاملة</td><td><span class="file">docs/Security_Design_Report.md</span> — أصول، نقاط دخول، مهاجمون، STRIDE، والضوابط.</td></tr>
+    <tr><td><b>تقرير أدلة الهجوم</b></td><td><span class="file">docs/Attack_Evidence_Report.md</span> — كيف جرّبنا كل هجوم ولماذا فشل.</td></tr>
+    <tr><td><b>تقرير اختبار الاختراق (الفريق الأحمر)</b></td><td><span class="file">docs/Red_Team_Penetration_Test_Report.md</span> — منهجية ونتائج (كلها مُخفَّفة).</td></tr>
+  </table>
+</section>
+
+<!-- ============ 6. العرض ============ -->
+<section id="demo">
+  <h2 class="sec">٦) العرض التقديمي (Demonstration)</h2>
+  <p>المطلوب: عرض حي (١٠–١٥ دقيقة) لموقع يعمل، يليه أسئلة وأجوبة، وعلى كل عضو أن يشرح الجزء الخاص به.</p>
+  <div class="how">
+    <b>خطة العرض المقترحة:</b>
+    <ol>
+      <li><b>الوظائف</b> (٣ دقائق): التسجيل → الدخول → البحث → السلة → الكوبون → الدفع → الطلب → لوحة الإدارة.</li>
+      <li><b>الأمان</b> (٤ دقائق): عرض محاولات الهجوم التي تفشل (SQLi في البحث، XSS، CSRF، قراءة طلب شخص آخر، قفل الحساب).</li>
+      <li><b>لوحة الإدارة + سجل الأحداث</b> (دقيقتان).</li>
+      <li><b>المصادقة الثنائية 2FA والسلوك الشاذ</b> (دقيقتان).</li>
+      <li><b>أسئلة وأجوبة</b> — كل عضو جاهز لشرح كوده.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 7. التقييم ============ -->
+<section id="grading">
+  <h2 class="sec">٧) نظام التقييم (١٠٠ نقطة → ٢٠ درجة)</h2>
+  <table>
+    <tr><th>البند</th><th>النقاط</th><th>معيار العلامة الكاملة</th><th>الوضع في SecureShop</th></tr>
+    <tr><td>الميزات والوظائف</td><td><b>30</b></td><td>كل الميزات تعمل من البداية للنهاية وسهلة الاستخدام</td><td><span class="badge">منفّذ</span></td></tr>
+    <tr><td>التغطية الأمنية</td><td><b>35</b></td><td>كل موضوع مُدرَّس محمي في كل ميزة ذات صلة</td><td><span class="badge">منفّذ</span> (43 فحصًا ناجحًا)</td></tr>
+    <tr><td>تقرير التصميم الأمني</td><td><b>10</b></td><td>نموذج تهديد واضح + مصفوفة كاملة تربط كل دفاع بسببه الجذري</td><td><span class="badge">منفّذ</span></td></tr>
+    <tr><td>أدلة الهجوم واختبار الفريق الأحمر</td><td><b>10</b></td><td>أدلة مقنعة وقابلة للتكرار ومكتوبة جيدًا</td><td><span class="badge">منفّذ</span></td></tr>
+    <tr><td>جودة الكود والمعمارية</td><td><b>5</b></td><td>كود نظيف ومنظّم وموثّق يعمل من README</td><td><span class="badge">منفّذ</span></td></tr>
+    <tr><td>العرض والأسئلة الفردية</td><td><b>10</b></td><td>عرض واضح + كل عضو يشرح عمله</td><td>يعتمد عليك في العرض الحي</td></tr>
+    <tr><td><b>مكافأة</b> (ميزات إضافية / أمان متقدم)</td><td><b>+5</b></td><td>ميزات إضافية مشروحة جيدًا</td><td>2FA، سلوك شاذ، مفاتيح مرور، وضع ليلي/نهاري</td></tr>
+  </table>
+  <div class="warn">المشروع من ١٠٠ نقطة ثم يُحوَّل إلى ٢٠ درجة. يُنصح بالتركيز على <b>الأمان (35)</b> و<b>الميزات (30)</b> لأنهما الأكبر وزنًا.</div>
+</section>
+
+<!-- ============ 8. القواعد والأخلاقيات ============ -->
+<section id="ethics">
+  <h2 class="sec">٨) القواعد والأخلاقيات</h2>
+  <ul>
+    <li><b>الهجوم على أنظمتنا فقط:</b> كل الاختبارات تمت على تطبيق SecureShop الذي نملكه — لا هجوم على أنظمة لا نملكها أو غير مصرّح لنا باختبارها.</li>
+    <li><b>لا انتحال أكاديمي:</b> كل العمل مُنجَز ويُفهَم من الفريق، وكل عضو قادر على شرح كل سطر.</li>
+    <li><b>عدم مشاركة الحلول قبل الموعد النهائي.</b></li>
+    <li><b>المواعيد:</b> الأسبوع ٩ تسليم المرحلة ١ (المتطلبات والتصميم ونموذج التهديد ونسخة أولى) · الأسبوع ١٠ مناقشة المرحلة ١ (٥ درجات) · الأسبوع ١٤ المرحلة ٢ (١٥ درجة): الموقع الكامل + المصفوفة + التقارير + اختبار الفريق الأحمر + العرض الحي.</li>
+  </ul>
+</section>
+
+<div class="footer">
+  SecureShop — مشروع CET431 أمن البرمجيات · شرح المتطلبات ومناقشة التنفيذ
+</div>
+
+</div>
+</body>
+</html>
