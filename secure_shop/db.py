@@ -253,6 +253,22 @@ def query(sql, args=(), one=False):
     return (rows[0] if rows else None) if one else rows
 
 
+def execute_rowcount(sql, args=()):
+    """Run a parameterised UPDATE/DELETE, commit, and return how many rows changed.
+
+    Used for atomic check-and-update ("UPDATE ... WHERE stock >= ?"): the check
+    and the change happen in one statement, so two simultaneous requests cannot
+    both pass the check (race conditions, findings F25/F26).
+    """
+    db = get_db()
+    cur = db.cursor()
+    cur.execute(_translate(sql), args)
+    changed = cur.rowcount
+    db.commit()
+    cur.close()
+    return changed
+
+
 def execute(sql, args=()):
     """Run a parameterised INSERT/UPDATE/DELETE and commit."""
     db = get_db()

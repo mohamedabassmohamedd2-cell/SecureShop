@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c79081"/><stop offset="1" stop-color="#dfa579"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity="0.25"/></filter>
+</defs>
+<rect width="400" height="300" fill="url(#bg)"/>
+<circle cx="330" cy="50" r="90" fill="#fff" opacity="0.10"/>
+<circle cx="60" cy="270" r="70" fill="#fff" opacity="0.08"/>
+<g filter="url(#sh)">
+<path d="M140 60 L260 60 L225 120 L175 120 Z" fill="#f6efe7"/>
+<rect x="165" y="118" width="70" height="10" rx="4" fill="#e6d8c8"/>
+<path d="M150 135 Q145 250 200 250 Q255 250 250 135 Z" fill="#fff" opacity="0.92"/>
+<path d="M155 190 Q160 245 200 245 Q240 245 245 190 Z" fill="#6f4e37"/>
+<path d="M250 155 Q285 165 270 205 Q262 220 248 215" fill="none" stroke="#fff" stroke-width="10" opacity="0.92"/></g>
+</svg>

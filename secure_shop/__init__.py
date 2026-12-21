@@ -1,11 +1,30 @@
 """SecureShop application factory."""
 import os
+import re
 
 from flask import Flask, g, render_template
 
 from . import db
 from .config import Config
 from .security import apply_security_headers
+
+
+def _product_image_url(app, product):
+    """Static URL of a product's picture: per-product file, else category, else default.
+
+    Images are local files so the CSP (img-src 'self') stays unchanged. The
+    filename is derived from the name with a strict [a-z0-9-] slug, so product
+    names can never escape the images folder.
+    """
+    from flask import url_for
+
+    folder = os.path.join(app.static_folder, "img", "products")
+    slug = re.sub(r"[^a-z0-9]+", "-", str(product["name"]).lower()).strip("-")
+    category = re.sub(r"[^a-z0-9]+", "-", str(product["category"] or "").lower()).strip("-")
+    for name in (slug, "category-" + category):
+        if name and os.path.isfile(os.path.join(folder, name + ".svg")):
+            return url_for("static", filename=f"img/products/{name}.svg")
+    return url_for("static", filename="img/products/category-default.svg")
 
 
 def seed_demo_data(app):
@@ -112,6 +131,7 @@ def create_app(test_config=None):
     app.jinja_env.globals["current_user"] = current_user
     app.jinja_env.globals["csrf_token"] = _csrf_token_for_template
     app.jinja_env.filters["money"] = lambda v: f"{v:,.2f}"
+    app.jinja_env.globals["product_image"] = lambda p: _product_image_url(app, p)
 
     @app.before_request
     def set_dev_flags():

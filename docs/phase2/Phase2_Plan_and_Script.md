@@ -28,11 +28,11 @@ Code each Blue member must know:
 |---|---|---|---|
 | Complete website, all 8 features | Done | Blue Team | `secure_shop/`, feature screenshots in `docs/phase2/screenshots/feature_*.png` |
 | Security Coverage Matrix (one row per topic) | Done | Youssef Nagy | `docs/Security_Coverage_Matrix.md` |
-| Security Design Report (8-12 pages) | Needs expanding: about 5-7 pages now | Abdelrahman Essam | `docs/Security_Design_Report.md` |
+| Security Design Report (8-12 pages) | Done: architecture, data flow, DREAD, feature-by-topic table, full matrix in Appendix A (each owner reviews their sections) | Abdelrahman Essam | `docs/Security_Design_Report.md` |
 | Attack Evidence Report (attack works on naive, fails on ours) | Done, with screenshots | Ahmed Ehab | `docs/Attack_Evidence_Report.md`, `docs/phase2/Attack_Screenshots.md`, `docs/evidence/naive_vs_secure.md` |
-| Red Team Penetration Test Report | Done (F1-F21) | Mohamed Abass | `docs/Red_Team_Penetration_Test_Report.md` |
+| Red Team Penetration Test Report | Done (F1-F28; F22-F28 from sweep 2, all fixed) | Mohamed Abass | `docs/Red_Team_Penetration_Test_Report.md`, `demo/redteam_sweep.py` |
 | Self-test with lab tools (Step 1) | Done (automated); add Burp/ZAP screenshots | Loay Hany | `tests/`, `demo/` |
-| Red vs Blue exercise (Step 2) | Must be run by the team (see section 3) | Red Team | Pentest report |
+| Red vs Blue exercise (Step 2) | Sweep 2 done (7 findings fixed); the live timed session with Burp must still be run by the team (section 3) | Red Team | Pentest report |
 | README: setup, test accounts, architecture | Done | Abdelrahman Essam | `README.md` |
 | Commit history from every member | **Not yet balanced** (see section 4) | Everyone | Git |
 | Presentation + live demo | Deck ready; rehearse | Everyone | `docs/SecureShop-Phase2-Presentation.pptx` |
@@ -104,7 +104,7 @@ Slide numbers match `docs/SecureShop-Phase2-Presentation.pptx`. The same text is
 
 ### Abdelrahman Essam, slide 9, about 1 min 30 s
 
-**Slide 9, Authentication fixes.** "Four defences. One: passwords are hashed with bcrypt plus a server-side pepper, so a stolen database gives no passwords. Two: failed logins are counted per account and per IP; after 5 failures the account is locked for 15 minutes. Three: the login always shows the same message and always runs a bcrypt check, even for unknown users, so you can't tell which usernames exist. Four, shown here: when 2FA is on, the password step only stores a 'pending' user id. The real session is created only after the TOTP code is checked, and the session is regenerated at that point. The session key comes from the environment or a random file, and the cookie is HttpOnly and SameSite=Lax."
+**Slide 9, Authentication fixes.** "Four defences. One: passwords are hashed with bcrypt plus a server-side pepper, so a stolen database gives no passwords. Two: failed logins are counted per account and per IP; after 5 failures the account is locked for 15 minutes. Three: the login always shows the same message and always runs a bcrypt check, even for unknown users, so you can't tell which usernames exist. Four, shown here: when 2FA is on, the password step only stores a 'pending' user id. The real session is created only after the TOTP code is checked, and the session is regenerated at that point. The session key comes from the environment or a random file, and the cookie is HttpOnly and SameSite=Lax. Our second sweep showed the code step itself could be brute-forced, so now 5 wrong codes or 5 minutes end the attempt, and turning 2FA off needs a current code."
 
 ### Loay Hany (Red), slides 10-14, about 2 min
 
@@ -134,13 +134,13 @@ Slide numbers match `docs/SecureShop-Phase2-Presentation.pptx`. The same text is
 
 ### Ahmed Ehab (Blue), slide 20, about 1 min 30 s
 
-**Slide 20, Access-control and logic fixes.** "Every admin route has `admin_required`, which checks the role on the server for each request; hiding the link is not security. Every order lookup includes `user_id = the logged-in user`, and order references are random. Registration never reads a role from the form. For business logic: prices always come from the database, quantities go through `clean_int` between 1 and 99 and are capped at stock, coupons check `times_used` against `max_uses`, and an empty cart can't reach checkout."
+**Slide 20, Access-control and logic fixes.** "Every admin route has `admin_required`, which checks the role on the server for each request; hiding the link is not security. Every order lookup includes `user_id = the logged-in user`, and order references are random. Registration never reads a role from the form. Prices always come from the database and quantities are clamped between 1 and the stock level. Our second sweep also found race conditions: three checkouts at the same instant could spend the same 130 credits three times. Now each check and its change are one atomic SQL statement, like `UPDATE users SET credit = credit - total WHERE credit >= total`, so only one can win."
 
 ### Youssef Nagy, slides 21-22, about 1 min 15 s
 
-**Slide 21, Results.** "In total: 21 of 21 attacks succeed on the naive build and are blocked by ours, 25 security self-tests and 21 lab tests pass, and the Red Team's one real finding, F21, is fixed and covered by a test."
+**Slide 21, Results.** "In total: 21 of 21 attacks succeed on the naive build and are blocked by ours, 25 security self-tests and 21 lab tests pass. Our Red Team found eight real issues in SecureShop itself: the open redirect F21, then F22 to F28 in a second sweep, including 2FA code brute force and the race conditions. All eight are fixed and re-tested."
 
-**Slide 22, Deliverables.** "Everything is in the repository: the Security Design Report with the threat model, the Coverage Matrix with one row per topic, the Attack Evidence Report with all 63 screenshots, and the Red Team penetration test report. All screenshots can be regenerated with one command."
+**Slide 22, Deliverables.** "Everything is in the repository: the Security Design Report with the architecture, threat model, DREAD ratings and the full Coverage Matrix; the Attack Evidence Report with all 63 screenshots; and the Red Team penetration test report with findings F1 to F28. Every result can be regenerated with one command."
 
 ### Ahmed Ehab, slide 23, about 15 s
 

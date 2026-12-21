@@ -19,7 +19,7 @@
       "code": {
         "file": "01_sqli_login_3_code.png",
         "naive": "naive_shop/app.py:168",
-        "secure": "secure_shop/auth.py:179"
+        "secure": "secure_shop/auth.py:189"
       },
       "expected": true
     },
@@ -65,7 +65,7 @@
       "code": {
         "file": "03_xss_reflected_3_code.png",
         "naive": "naive_shop/app.py:130",
-        "secure": "secure_shop/templates/index.html:21"
+        "secure": "secure_shop/templates/index.html:22"
       },
       "expected": true
     },
@@ -151,13 +151,13 @@
       },
       "secure": {
         "succeeded": false,
-        "evidence": "alice GET /orders/ORD-4B61DFE603 (admin's order) -> HTTP 404",
+        "evidence": "alice GET /orders/ORD-3E2A2682A4 (admin's order) -> HTTP 404",
         "file": "07_idor_2_secure.png"
       },
       "code": {
         "file": "07_idor_3_code.png",
         "naive": "naive_shop/app.py:272",
-        "secure": "secure_shop/shop.py:255"
+        "secure": "secure_shop/shop.py:269"
       },
       "expected": true
     },
@@ -180,7 +180,7 @@
       "code": {
         "file": "08_mass_assignment_3_code.png",
         "naive": "naive_shop/app.py:151",
-        "secure": "secure_shop/auth.py:132"
+        "secure": "secure_shop/auth.py:142"
       },
       "expected": true
     },
@@ -226,7 +226,7 @@
       "code": {
         "file": "10_brute_force_3_code.png",
         "naive": "naive_shop/app.py:169",
-        "secure": "secure_shop/auth.py:174"
+        "secure": "secure_shop/auth.py:184"
       },
       "expected": true
     },
@@ -249,7 +249,7 @@
       "code": {
         "file": "11_enumeration_3_code.png",
         "naive": "naive_shop/app.py:173",
-        "secure": "secure_shop/auth.py:180"
+        "secure": "secure_shop/auth.py:190"
       },
       "expected": true
     },
@@ -272,7 +272,7 @@
       "code": {
         "file": "12_twofa_bypass_3_code.png",
         "naive": "naive_shop/app.py:177",
-        "secure": "secure_shop/auth.py:205"
+        "secure": "secure_shop/auth.py:215"
       },
       "expected": true
     },
@@ -341,7 +341,7 @@
       "code": {
         "file": "15_coupon_reuse_3_code.png",
         "naive": "naive_shop/app.py:249",
-        "secure": "secure_shop/shop.py:204"
+        "secure": "secure_shop/shop.py:203"
       },
       "expected": true
     },
@@ -364,7 +364,7 @@
       "code": {
         "file": "16_empty_cart_checkout_3_code.png",
         "naive": "naive_shop/app.py:243",
-        "secure": "secure_shop/shop.py:190"
+        "secure": "secure_shop/shop.py:189"
       },
       "expected": true
     },

@@ -23,6 +23,8 @@ from .risk import time_allowed
 bp = Blueprint("auth", __name__)
 
 GENERIC_LOGIN_ERROR = "Invalid username or password."
+PENDING_2FA_SECONDS = 300   # the code step must follow the password step within 5 minutes (F28)
+MAX_2FA_FAILURES = 5        # wrong codes allowed before the half-login is thrown away (F22)
 
 
 def _regenerate_session():
@@ -106,6 +108,7 @@ def register():
         password = request.form.get("password") or ""
 
         errors = []
+        email_taken = False
         if not valid_username(username):
             errors.append("Username must be 3-32 letters, numbers or underscores.")
         if not valid_email(email):
@@ -118,8 +121,9 @@ def register():
         if not errors:
             if query("SELECT id FROM users WHERE username = ?", (username,), one=True):
                 errors.append("That username is already taken.")
-            if query("SELECT id FROM users WHERE email = ?", (email,), one=True):
-                errors.append("That email is already registered.")
+            # Do not reveal whether an email is registered (account enumeration, F27):
+            # behave exactly as for a new account, but create nothing.
+            email_taken = bool(query("SELECT id FROM users WHERE email = ?", (email,), one=True))
             # Rate-limit account creation to slow mass signups.
             if is_throttled("register:" + client_ip()):
                 errors.append("Too many registrations. Try again later.")
@@ -128,6 +132,12 @@ def register():
             for e in errors:
                 flash(e, "error")
             return render_template("register.html", username=username, email=email, full_name=full_name), 400
+
+        if email_taken:
+            record_login_failure("register:" + client_ip())
+            audit("register_existing_email", username=username, detail="email already registered")
+            flash("Account created. Check your email to confirm your address.", "info")
+            return redirect(url_for("auth.login"))
 
         confirm_token = secrets.token_urlsafe(32)
         execute(
@@ -206,6 +216,7 @@ def login():
         if u["totp_secret"]:
             session["_pending_2fa_user"] = u["id"]
             session["_2fa_ts"] = int(time.time())
+            session["_2fa_fails"] = 0
             audit("login_password_ok_2fa_pending", username=username)
             return redirect(url_for("auth.verify_2fa"))
 
@@ -235,7 +246,22 @@ def verify_2fa():
     if u is None or not u["totp_secret"]:
         return redirect(url_for("auth.login"))
 
+    def _abandon(message, event):
+        for key in ("_pending_2fa_user", "_2fa_ts", "_2fa_fails"):
+            session.pop(key, None)
+        audit(event, username=u["username"])
+        flash(message, "error")
+        return redirect(url_for("auth.login"))
+
+    # F28: a half-finished login expires.
+    if int(time.time()) - session.get("_2fa_ts", 0) > PENDING_2FA_SECONDS:
+        return _abandon("Your sign-in expired. Please log in again.", "login_2fa_expired")
+
     if request.method == "POST":
+        identifier = "login:" + client_ip()
+        # F22: the code step shares the password step's lockout and rate limit.
+        if is_throttled(identifier, u["username"]):
+            return _abandon("Too many failed attempts. Account temporarily locked.", "login_locked")
         code = (request.form.get("code") or "").strip()
         ok, step = totp_verify(u["totp_secret"], code, window=1,
                                last_counter=u["last_totp_counter"])
@@ -249,6 +275,10 @@ def verify_2fa():
             flash("Logged in successfully.", "success")
             return redirect(url_for("shop.index"))
         audit("login_2fa_failed", username=u["username"])
+        record_login_failure(identifier, u["username"])
+        session["_2fa_fails"] = session.get("_2fa_fails", 0) + 1
+        if session["_2fa_fails"] >= MAX_2FA_FAILURES:
+            return _abandon("Too many wrong codes. Please log in again.", "login_2fa_locked")
         flash("Invalid or expired one-time code.", "error")
         return render_template("verify_2fa.html"), 401
 
@@ -279,6 +309,15 @@ def setup_2fa():
     if request.method == "POST":
         action = request.form.get("action")
         if action == "disable":
+            # F24: switching 2FA off needs a current code, not just a session.
+            ok = False
+            if u["totp_secret"]:
+                ok, _ = totp_verify(u["totp_secret"], (request.form.get("code") or "").strip(),
+                                    window=1, last_counter=u["last_totp_counter"])
+            if not ok:
+                audit("2fa_disable_failed", username=u["username"])
+                flash("Enter a valid current code from your authenticator app to disable 2FA.", "error")
+                return redirect(url_for("shop.account"))
             execute("UPDATE users SET totp_secret = NULL, last_totp_counter = NULL WHERE id = ?", (u["id"],))
             audit("2fa_disabled", username=u["username"])
             flash("Two-factor authentication disabled.", "success")

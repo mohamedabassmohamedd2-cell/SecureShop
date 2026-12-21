@@ -3,6 +3,7 @@
 {% block content %}
 <article class="product-detail">
   <p><a href="{{ url_for('shop.index') }}">← Back to products</a></p>
+  <img class="product-img" src="{{ product_image(product) }}" alt="{{ product.name }}" width="400" height="300">
   <h1>{{ product.name }}</h1>
   <p class="card-category">{{ product.category|capitalize }}</p>
   <p class="card-price">{{ product.price|money }} credit</p>

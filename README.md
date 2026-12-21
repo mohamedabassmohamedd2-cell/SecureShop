@@ -196,6 +196,7 @@ python demo/attack_demo.py --only idor
 python naive_shop/app.py              # live vulnerable copy at http://127.0.0.1:5001
 pip install playwright                # once, for the screenshot script (uses installed Edge)
 python demo/capture_screenshots.py    # 63 attack screenshots + feature tour -> docs/phase2/
+python demo/redteam_sweep.py          # Red Team sweep 2: findings F22-F28 stay fixed
 ```
 
 Expected: `21/21 attacks succeed on NaiveShop and are blocked by SecureShop.`
@@ -230,6 +231,7 @@ SecureShop/
 ├── naive_shop/app.py          # DELIBERATELY VULNERABLE demo copy (never deployed)
 ├── demo/attack_demo.py        # runs each attack against naive_shop and secure_shop
 ├── demo/capture_screenshots.py # browser screenshots: attack, blocked, code fix
+├── demo/redteam_sweep.py      # second Red Team sweep (2FA brute force, races, coupon farming)
 ├── tests/
 │   ├── test_security.py       # OWASP + auth attack self-tests
 │   └── test_labs.py           # Lab 1-5 topic self-tests

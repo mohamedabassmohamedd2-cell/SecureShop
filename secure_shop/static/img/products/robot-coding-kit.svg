@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00c6ff"/><stop offset="1" stop-color="#0072ff"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity="0.25"/></filter>
+</defs>
+<rect width="400" height="300" fill="url(#bg)"/>
+<circle cx="330" cy="50" r="90" fill="#fff" opacity="0.10"/>
+<circle cx="60" cy="270" r="70" fill="#fff" opacity="0.08"/>
+<g filter="url(#sh)">
+<rect x="195" y="40" width="10" height="30" fill="#ddd"/>
+<circle cx="200" cy="38" r="10" fill="#ff6b6b"/>
+<rect x="135" y="70" width="130" height="90" rx="18" fill="#e8ecf1"/>
+<circle cx="172" cy="112" r="16" fill="#1d3557"/><circle cx="228" cy="112" r="16" fill="#1d3557"/>
+<circle cx="176" cy="108" r="5" fill="#fff"/><circle cx="232" cy="108" r="5" fill="#fff"/>
+<rect x="175" y="138" width="50" height="8" rx="4" fill="#1d3557"/>
+<rect x="150" y="168" width="100" height="70" rx="12" fill="#c5ccd6"/>
+<rect x="170" y="185" width="60" height="30" rx="5" fill="#06d6a0"/>
+<rect x="110" y="175" width="35" height="14" rx="7" fill="#c5ccd6"/><rect x="255" y="175" width="35" height="14" rx="7" fill="#c5ccd6"/>
+<circle cx="170" cy="250" r="14" fill="#333"/><circle cx="230" cy="250" r="14" fill="#333"/></g>
+</svg>

@@ -4,15 +4,16 @@
 <section class="hero">
   <h1>Shop securely</h1>
   <p>Quality products, secure checkout, and fast delivery — shop with confidence.</p>
-  {% if not current_user() %}
+  {% if current_user() and not current_user().newsletter %}
   <form method="post" action="{{ url_for('shop.newsletter') }}" class="newsletter">
     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-    <label for="newsletter-email">Get 10% off — join the newsletter:</label>
+    <label>Get 10% off: join the newsletter as {{ current_user().email }}</label>
     <div class="row">
-      <input id="newsletter-email" type="email" name="email" placeholder="you@example.com" required>
       <button type="submit" class="btn btn-primary">Subscribe</button>
     </div>
   </form>
+  {% elif not current_user() %}
+  <p class="newsletter"><a href="{{ url_for('auth.login') }}">Log in</a> or <a href="{{ url_for('auth.register') }}">sign up</a> to join the newsletter and get 10% off.</p>
   {% endif %}
 </section>
 
@@ -40,6 +41,9 @@
   <div class="grid">
     {% for p in products %}
       <article class="card">
+        <a href="{{ url_for('shop.product_detail', product_id=p.id) }}" class="card-img">
+          <img src="{{ product_image(p) }}" alt="{{ p.name }}" loading="lazy" width="400" height="300">
+        </a>
         <div class="card-category">{{ p.category|capitalize }}</div>
         <h2 class="card-title"><a href="{{ url_for('shop.product_detail', product_id=p.id) }}">{{ p.name }}</a></h2>
         <p class="card-price">{{ p.price|money }} credit</p>

@@ -73,6 +73,23 @@ Coverage Matrix and the Security Design Report.
 | F19 | Login outside access window | login at 03:00 with policy on | 403 (blocked) | Medium | **Mitigated** |
 | F20 | Passkey forgery / replay | flip signature byte / wrong credential / reuse challenge | all rejected | High | **Mitigated** |
 
+### Second sweep: findings F22-F28
+
+A second sweep targeted what the first round did not: the 2FA step itself,
+the newsletter, concurrency, and the registration form. All seven probes found
+a real weakness; all seven are fixed. Reproduce with `python demo/redteam_sweep.py`
+(prints `VULNERABLE` / `OK` per probe and exits non-zero if any weakness remains).
+
+| # | Finding | What was tried (request) | Result before fix | Severity | Status / fix |
+|---|---|---|---|---|---|
+| F22 | 2FA code brute force | After bob's password, `POST /login/2fa` with 25 wrong codes, then the right one | All 25 got 401 and the right code still logged in: no limit, so the 6-digit code could be guessed | **High** | **Fixed**: wrong codes count toward the account lockout and IP limit; after 5 the half-login is discarded (`auth.py verify_2fa`, `MAX_2FA_FAILURES`) |
+| F23 | Newsletter coupon farming | `POST /newsletter` 3x with one email and 5x with new emails, anonymously | 8 one-use 10% coupons issued: unlimited discounts | **Medium** | **Fixed**: coupon only for a logged-in, email-confirmed account, once per account, with an atomic flag flip (`shop.py newsletter`) |
+| F24 | Disable 2FA without re-authentication | Logged-in session: `POST /account/2fa action=disable` | 2FA turned off with only the session cookie, so a stolen session could remove the second factor | **Medium** | **Fixed**: disabling needs a current TOTP code (`auth.py setup_2fa`, `account.html`) |
+| F25 | Race condition: one-use coupon | 3 users check out with coupon `RACE50` (max_uses=1) at the same instant, 8 rounds | Up to 3 orders used the one-use coupon (check and update were separate statements) | **Medium** | **Fixed**: `UPDATE coupons ... WHERE times_used < max_uses`, accepted only if a row changed (`db.py execute_rowcount`, `shop.py checkout`) |
+| F26 | Race condition: store-credit double spend | Alice (credit 130.00) sends 3 simultaneous 129.99 checkouts from 3 sessions | Balance reached **-259.97**: items obtained without paying | **High** | **Fixed**: `UPDATE users SET store_credit = store_credit - ? WHERE ... AND store_credit >= ?`; stock reserved the same way; partial reservations rolled back |
+| F27 | Account enumeration via registration | Register a new username with alice's email | "That email is already registered." confirmed the email has an account | **Low** | **Fixed** for emails: same "check your email" response, nothing created. Username availability must stay visible (users choose usernames); accepted risk, limited by the registration rate limit |
+| F28 | Stale 2FA step never expires | Submit the code 1 hour after the password step | Accepted: a half-finished login on a shared computer stayed usable | **Low** | **Fixed**: the code step must follow the password within 5 minutes (`PENDING_2FA_SECONDS`) |
+
 ---
 
 ## 4. Attack narratives (selected)
@@ -115,7 +132,7 @@ order exists.
 
 ## 5. Recommendations (hardening beyond scope)
 
-Although no finding was exploitable, the Red Team recommends for a production
+Beyond the fixed findings (F21-F28), the Red Team recommends for a production
 deployment:
 
 1. **Passkeys (WebAuthn)** instead of TOTP for administrators (AAL3).
@@ -131,13 +148,11 @@ deployment:
 
 ## 6. Sign-off
 
-| Role | Member | Responsibility |
+| Role | Member | Area |
 |---|---|---|
-| Red Team 1 | — | Recon & mapping, F1–F4 |
-| Red Team 2 | — | Authorization & IDOR, F5–F7 |
-| Red Team 3 | — | Authentication & sessions, F8–F13 |
-| Blue Team 1 | — | App factory, config, headers |
-| Blue Team 2 | — | Auth, hashing, lockout, TOTP |
-| Blue Team 3 | — | Shop, checkout, admin, audit log |
-
-*(Replace placeholder member names with the real team before submission.)*
+| Red Team lead | Mohamed Abass | Authentication & sessions (F8-F10, F12, F17-F20, F22, F24, F28) |
+| Red Team | Loay Hany | Injection & input handling (F1-F4, F11, F13, F21) |
+| Red Team | Ahmed | Access control & business logic (F5-F7, F14-F16, F23, F25-F27) |
+| Blue Team lead | Abdelrahman Essam | Authentication & sessions: fixes for F22, F24, F27, F28 |
+| Blue Team | Youssef Nagy | Injection & input handling: fix for F21 |
+| Blue Team | Ahmed Ehab | Access control & business logic: fixes for F23, F25, F26 |

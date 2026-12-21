@@ -152,6 +152,13 @@ Legend for "Where in the code": paths are relative to the repository root
 | IDOR | read another user's order | 404 |
 | Price tampering | place order | server re-derives price from DB |
 | Brute force | 6 wrong passwords | account locked (429) |
+| 2FA code brute force (F22) | 25 wrong codes after the password step | half-login discarded after 5; account locked |
+| Newsletter coupon farming (F23) | repeated anonymous `POST /newsletter` | login required; one coupon per account |
+| Disable 2FA with a stolen session (F24) | `POST /account/2fa action=disable` without a code | refused |
+| Race: one-use coupon (F25) | 3 simultaneous checkouts with the same coupon | only 1 succeeds (atomic conditional UPDATE) |
+| Race: credit double spend (F26) | 3 simultaneous checkouts on 130.00 credit | only 1 succeeds, balance never negative |
+| Email enumeration at sign-up (F27) | register with an existing email | same response as a new account |
+| Stale 2FA step (F28) | code sent 1 hour after the password | refused (5-minute limit) |
 | Open redirect | `POST /cart/add` with `next=https://evil.example/phish`, `//evil.example`, `/\evil.example` | redirected to `/cart`, never off-site |
 
 ---
@@ -168,11 +175,16 @@ mapped to the SecureShop control that counters it.
 | Flawed enforcement of business rules | Reuse a single-use coupon / get money back | Rules only checked client-side | `max_uses`/`times_used` enforced server-side; discount can't exceed total | `shop.py::checkout` | test_labs "one-use coupon rejected" |
 | Inconsistent handling of exceptional input | Send `quantity=9999` or invalid types | No coercion/validation | Strict whitelist + integer coercion + clamping | `security.py` (validators, `clean_int`) | test_labs |
 | Insufficient workflow validation | Check out with an empty cart / skip steps | Workflow not enforced server-side | `checkout` requires login + non-empty cart + confirmed email | `shop.py::checkout` | test_labs "empty-cart redirected" |
+| Race conditions (F25, F26) | Several checkouts at the same instant reuse a one-use coupon or spend the same store credit twice | Check ("is there enough credit?") and update were separate statements, so parallel requests all passed the check | Each check-and-update is one conditional `UPDATE ... WHERE stock >= ? / times_used < max_uses / store_credit >= ?`, accepted only if a row changed; partial reservations rolled back | `db.py::execute_rowcount`, `shop.py::checkout` | `demo/redteam_sweep.py` F25/F26 |
+| Abusable promotion (F23) | Farm unlimited newsletter coupons with throwaway emails | Coupon issued per anonymous request | One coupon per confirmed account, atomic flag flip | `shop.py::newsletter` | `demo/redteam_sweep.py` F23 |
 
 ### Lab 3 — Authentication (2FA broken logic)
 | Lab topic | Attack scenario in SecureShop | Root cause | Defence | Where in the code | Evidence |
 |---|---|---|---|---|---|
 | 2FA broken logic | Attacker switches the target user during the 2FA step | Trusting a client-supplied username/user-id to decide whose code to check | The pending 2FA user is stored in the **signed session** only; the endpoint ignores any client-supplied identity | `auth.py::login` (stages `_pending_2fa_user`), `auth.py::verify_2fa` | test_labs "2FA step ignores client-supplied username" |
+| 2FA code brute force (F22) | Attacker who knows the password guesses the 6-digit code without limit | No attempt counter on the code step | Wrong codes feed the account lockout + IP limit; 5 wrong codes discard the half-login | `auth.py::verify_2fa` (`MAX_2FA_FAILURES`) | `demo/redteam_sweep.py` F22 |
+| Stale 2FA step (F28) | Half-finished login left on a shared computer is completed later | Pending 2FA state never expired | Code must follow the password within 5 minutes | `auth.py::verify_2fa` (`PENDING_2FA_SECONDS`) | `demo/redteam_sweep.py` F28 |
+| Removing 2FA with a stolen session (F24) | Session thief turns off the victim's 2FA | Sensitive change protected only by the session | Disabling requires a current TOTP code | `auth.py::setup_2fa`, `templates/account.html` | `demo/redteam_sweep.py` F24 |
 
 ### Lab 4 — Behavioural anomaly detection
 | Lab topic | Attack scenario in SecureShop | Root cause | Defence | Where in the code | Evidence |

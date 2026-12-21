@@ -16,7 +16,7 @@ from flask import (
     url_for,
 )
 
-from .db import execute, query
+from .db import execute, execute_rowcount, query
 from .security import (
     admin_required, audit, clean_int, client_ip, csrf_protect,
     current_user, login_required, safe_next, valid_coupon_code, valid_email, valid_price,
@@ -158,23 +158,22 @@ def _active_coupon(code):
 @bp.route("/newsletter", methods=("POST",))
 @csrf_protect
 def newsletter():
-    email = (request.form.get("email") or "").strip().lower()
-    if not valid_email(email):
-        flash("Please enter a valid email address.", "error")
-        return redirect(url_for("shop.index"))
-    if query("SELECT id FROM users WHERE email = ? AND newsletter = 1", (email,), one=True):
+    # F23: the welcome coupon is issued once per confirmed account, never per
+    # anonymous request (otherwise anyone can farm unlimited coupons).
+    u = current_user()
+    if u is None:
+        flash("Log in or create an account to join the newsletter and get your 10% coupon.", "info")
+        return redirect(url_for("auth.login"))
+    # Atomic flag flip: two simultaneous requests cannot both get a coupon.
+    if execute_rowcount("UPDATE users SET newsletter = 1 WHERE id = ? AND newsletter = 0", (u["id"],)) == 0:
         flash("You are already subscribed.", "info")
         return redirect(url_for("shop.index"))
-    # Issue a one-time 10% coupon on signup (the "newsletter issues a coupon" feature).
     code = "WELCOME-" + secrets.token_hex(4).upper()
     execute(
         "INSERT INTO coupons (code, discount_percent, max_uses) VALUES (?, 10, 1)",
         (code,),
     )
-    u = current_user()
-    if u:
-        execute("UPDATE users SET newsletter = 1 WHERE id = ?", (u["id"],))
-    audit("newsletter_signup", username=u["username"] if u else None, detail="coupon issued")
+    audit("newsletter_signup", username=u["username"], detail="coupon issued")
     flash(f"Subscribed! Use coupon {code} for 10% off your next order.", "success")
     return redirect(url_for("shop.index"))
 
@@ -211,14 +210,36 @@ def checkout():
         if final_total < 0:
             final_total = 0.0
 
-        # Re-validate stock atomically-ish; never trust client quantities/prices.
+        # Reserve stock, coupon and credit with conditional UPDATEs: each check and
+        # its change are one atomic statement, so simultaneous checkouts cannot all
+        # pass the same check (race conditions F25/F26). On any failure the
+        # reservations already made are undone.
+        undo = []
+
+        def rollback():
+            for stmt, args in reversed(undo):
+                execute(stmt, args)
+
         for line in lines:
-            p = query("SELECT stock, active FROM products WHERE id = ?", (line["product"]["id"],), one=True)
-            if p is None or not p["active"] or p["stock"] < line["qty"]:
+            pid, qty = line["product"]["id"], line["qty"]
+            if execute_rowcount("UPDATE products SET stock = stock - ? WHERE id = ? AND active = 1 AND stock >= ?",
+                                (qty, pid, qty)) == 0:
+                rollback()
                 flash(f"Sorry, “{line['product']['name']}” is no longer available in that quantity.", "error")
                 return redirect(url_for("shop.cart_view"))
+            undo.append(("UPDATE products SET stock = stock + ? WHERE id = ?", (qty, pid)))
 
-        if u["store_credit"] < final_total:
+        if applied_coupon:
+            if execute_rowcount("UPDATE coupons SET times_used = times_used + 1 WHERE id = ? AND active = 1"
+                                " AND (max_uses IS NULL OR times_used < max_uses)", (applied_coupon["id"],)) == 0:
+                rollback()
+                flash("This coupon has already been used.", "error")
+                return render_template("checkout.html", lines=lines, total=total, coupon_code=coupon_code)
+            undo.append(("UPDATE coupons SET times_used = times_used - 1 WHERE id = ?", (applied_coupon["id"],)))
+
+        if execute_rowcount("UPDATE users SET store_credit = store_credit - ? WHERE id = ? AND store_credit >= ?",
+                            (final_total, u["id"], final_total)) == 0:
+            rollback()
             flash("Insufficient store credit to complete this order.", "error")
             return render_template("checkout.html", lines=lines, total=total, coupon_code=coupon_code)
 
@@ -234,13 +255,6 @@ def checkout():
                 (order["id"], line["product"]["id"], line["product"]["name"],
                  line["product"]["price"], line["qty"]),
             )
-            execute("UPDATE products SET stock = stock - ? WHERE id = ?",
-                    (line["qty"], line["product"]["id"]))
-        execute("UPDATE users SET store_credit = store_credit - ? WHERE id = ?",
-                (final_total, u["id"]))
-        if applied_coupon:
-            execute("UPDATE coupons SET times_used = times_used + 1 WHERE id = ?",
-                    (applied_coupon["id"],))
         session.pop("cart", None)
         audit("order_placed", username=u["username"], detail=f"order={order_ref} total={final_total}")
         return redirect(url_for("shop.order_confirmation", order_ref=order_ref))
